@@ -1,0 +1,586 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>QueryBall — Your Stats. But With Context.</title>
+<style>
+  :root {
+    --bg: #0e0e10;
+    --surface: #16161a;
+    --surface2: #1e1e24;
+    --border: #2a2a35;
+    --accent: #1a6ef5;
+    --accent2: #3b8bff;
+    --green: #22c55e;
+    --red: #ef4444;
+    --yellow: #f59e0b;
+    --text: #f0f0f5;
+    --muted: #64648a;
+    --radius: 12px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+  body { background: var(--bg); color: var(--text); font-family: 'Segoe UI', system-ui, sans-serif; }
+
+  /* ─── NAV ─── */
+  nav {
+    position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 16px 48px; background: rgba(14,14,16,0.85); backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--border);
+  }
+  .nav-logo {
+    display: flex; align-items: center; gap: 10px;
+    font-size: 20px; font-weight: 800; color: var(--text); text-decoration: none; letter-spacing: -0.5px;
+  }
+  .nav-logo svg { color: var(--accent); }
+  .nav-logo span { color: var(--accent); }
+  .nav-links { display: flex; gap: 8px; }
+  .nav-links a {
+    padding: 7px 16px; border-radius: 8px; font-size: 13.5px; font-weight: 500;
+    color: var(--muted); text-decoration: none; transition: all 0.15s;
+  }
+  .nav-links a:hover { color: var(--text); background: var(--surface2); }
+  .nav-links a.cta {
+    background: var(--accent); color: #fff; margin-left: 8px;
+  }
+  .nav-links a.cta:hover { background: var(--accent2); }
+
+  /* ─── HERO ─── */
+  .hero {
+    min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center;
+    text-align: center; padding: 120px 24px 80px; position: relative; overflow: hidden;
+  }
+  .hero-bg {
+    position: absolute; inset: 0; z-index: 0;
+    background: radial-gradient(ellipse 80% 60% at 50% 30%, rgba(26,110,245,0.12) 0%, transparent 70%);
+  }
+  .hero-badge {
+    display: inline-flex; align-items: center; gap: 6px;
+    background: rgba(26,110,245,0.12); border: 1px solid rgba(26,110,245,0.3);
+    color: var(--accent2); font-size: 12px; font-weight: 600; letter-spacing: 0.5px;
+    padding: 5px 14px; border-radius: 100px; margin-bottom: 28px; position: relative; z-index: 1;
+    text-transform: uppercase;
+  }
+  .hero h1 {
+    font-size: clamp(42px, 7vw, 80px); font-weight: 800; line-height: 1.08;
+    letter-spacing: -2px; margin-bottom: 24px; position: relative; z-index: 1;
+  }
+  .hero h1 em { font-style: normal; color: var(--accent2); }
+  .hero p {
+    font-size: clamp(16px, 2.2vw, 20px); color: var(--muted); max-width: 560px;
+    line-height: 1.65; margin-bottom: 40px; position: relative; z-index: 1;
+  }
+  .hero-btns { display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; position: relative; z-index: 1; }
+  .btn {
+    padding: 12px 24px; border-radius: 10px; border: none; cursor: pointer;
+    font-size: 14px; font-weight: 600; text-decoration: none; display: inline-flex;
+    align-items: center; gap: 8px; transition: all 0.15s;
+  }
+  .btn-primary { background: var(--accent); color: #fff; }
+  .btn-primary:hover { background: var(--accent2); transform: translateY(-1px); }
+  .btn-ghost { background: var(--surface2); color: var(--text); border: 1px solid var(--border); }
+  .btn-ghost:hover { border-color: var(--accent); color: var(--accent); }
+  .hero-stats {
+    display: flex; gap: 48px; margin-top: 72px; position: relative; z-index: 1;
+    flex-wrap: wrap; justify-content: center;
+  }
+  .hero-stat { text-align: center; }
+  .hero-stat .num { font-size: 32px; font-weight: 800; color: var(--accent2); }
+  .hero-stat .lbl { font-size: 12px; color: var(--muted); margin-top: 2px; text-transform: uppercase; letter-spacing: 0.5px; }
+
+  /* ─── SECTION SHARED ─── */
+  section { padding: 96px 24px; }
+  .section-inner { max-width: 1160px; margin: 0 auto; }
+  .section-label {
+    font-size: 11px; text-transform: uppercase; letter-spacing: 1.5px;
+    color: var(--accent); font-weight: 700; margin-bottom: 12px;
+  }
+  .section-title { font-size: clamp(28px, 4vw, 42px); font-weight: 800; letter-spacing: -1px; margin-bottom: 16px; }
+  .section-sub { font-size: 15px; color: var(--muted); max-width: 540px; line-height: 1.6; margin-bottom: 48px; }
+
+  /* ─── DASHBOARDS ─── */
+  #dashboards { background: var(--surface); }
+  .dash-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 20px; }
+  .dash-card {
+    background: var(--surface2); border: 1px solid var(--border); border-radius: var(--radius);
+    overflow: hidden; transition: border-color 0.15s, transform 0.15s;
+    cursor: pointer;
+  }
+  .dash-card:hover { border-color: var(--accent); transform: translateY(-2px); }
+  .dash-thumb {
+    height: 180px; background: var(--bg);
+    display: flex; align-items: center; justify-content: center;
+    border-bottom: 1px solid var(--border); position: relative; overflow: hidden;
+  }
+  .dash-thumb iframe { width: 100%; height: 100%; border: none; pointer-events: none; }
+  .dash-thumb .placeholder {
+    display: flex; flex-direction: column; align-items: center; gap: 10px;
+    color: var(--muted); font-size: 13px;
+  }
+  .dash-thumb .placeholder svg { opacity: 0.3; }
+  .dash-badge {
+    position: absolute; top: 10px; right: 10px;
+    background: rgba(26,110,245,0.15); border: 1px solid rgba(26,110,245,0.35);
+    color: var(--accent2); font-size: 10px; font-weight: 700; padding: 3px 8px;
+    border-radius: 6px; text-transform: uppercase; letter-spacing: 0.5px;
+  }
+  .dash-info { padding: 16px 18px; }
+  .dash-title { font-size: 15px; font-weight: 700; margin-bottom: 4px; }
+  .dash-meta { font-size: 12px; color: var(--muted); }
+  .dash-footer { display: flex; align-items: center; justify-content: space-between; margin-top: 12px; }
+  .dash-tag {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 6px;
+    font-size: 11px; color: var(--muted); padding: 3px 8px;
+  }
+  .dash-link { font-size: 12px; color: var(--accent2); text-decoration: none; font-weight: 600; }
+  .dash-link:hover { text-decoration: underline; }
+
+  /* ─── INSIGHTS ─── */
+  #insights { background: var(--bg); }
+  .insight-filters { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 32px; }
+  .filter-btn {
+    padding: 6px 16px; border-radius: 8px; border: 1px solid var(--border);
+    background: var(--surface); color: var(--muted); font-size: 12.5px; font-weight: 600;
+    cursor: pointer; transition: all 0.15s;
+  }
+  .filter-btn:hover, .filter-btn.active { background: rgba(26,110,245,0.12); border-color: rgba(26,110,245,0.4); color: var(--accent2); }
+  .insight-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 16px; }
+  .insight-card {
+    background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+    padding: 20px; display: flex; flex-direction: column; gap: 12px;
+    transition: border-color 0.15s;
+  }
+  .insight-card:hover { border-color: var(--accent); }
+  .insight-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+  .insight-cat {
+    font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 1px;
+    padding: 3px 8px; border-radius: 6px;
+  }
+  .cat-betting { background: rgba(245,158,11,0.12); color: var(--yellow); border: 1px solid rgba(245,158,11,0.3); }
+  .cat-fantasy { background: rgba(34,197,94,0.12); color: var(--green); border: 1px solid rgba(34,197,94,0.3); }
+  .cat-trend { background: rgba(59,139,255,0.12); color: var(--accent2); border: 1px solid rgba(59,139,255,0.3); }
+  .cat-matchup { background: rgba(239,68,68,0.12); color: var(--red); border: 1px solid rgba(239,68,68,0.3); }
+  .insight-confidence {
+    font-size: 11px; font-weight: 700; color: var(--muted);
+    display: flex; align-items: center; gap: 4px;
+  }
+  .conf-dot { width: 6px; height: 6px; border-radius: 50%; }
+  .conf-high .conf-dot { background: var(--green); }
+  .conf-high { color: var(--green); }
+  .conf-med .conf-dot { background: var(--yellow); }
+  .conf-med { color: var(--yellow); }
+  .conf-low .conf-dot { background: var(--red); }
+  .conf-low { color: var(--red); }
+  .insight-title { font-size: 15px; font-weight: 700; line-height: 1.35; }
+  .insight-body { font-size: 13px; color: var(--muted); line-height: 1.6; }
+  .insight-stat {
+    background: var(--surface2); border-radius: 8px; padding: 10px 14px;
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .insight-stat .stat-label { font-size: 11px; color: var(--muted); }
+  .insight-stat .stat-val { font-size: 18px; font-weight: 800; color: var(--accent2); }
+  .insight-footer { display: flex; align-items: center; justify-content: space-between; padding-top: 4px; border-top: 1px solid var(--border); }
+  .insight-source { font-size: 11px; color: var(--muted); }
+  .insight-action {
+    font-size: 11px; font-weight: 700; padding: 4px 10px; border-radius: 6px; border: none;
+    cursor: pointer; transition: all 0.15s;
+  }
+  .action-bet { background: rgba(245,158,11,0.12); color: var(--yellow); }
+  .action-bet:hover { background: rgba(245,158,11,0.25); }
+  .action-start { background: rgba(34,197,94,0.12); color: var(--green); }
+  .action-start:hover { background: rgba(34,197,94,0.25); }
+  .action-watch { background: rgba(59,139,255,0.12); color: var(--accent2); }
+  .action-watch:hover { background: rgba(59,139,255,0.25); }
+
+  /* ─── HOW IT WORKS ─── */
+  #how { background: var(--surface); }
+  .steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 32px; }
+  .step { display: flex; flex-direction: column; gap: 14px; }
+  .step-num {
+    width: 40px; height: 40px; border-radius: 10px;
+    background: rgba(26,110,245,0.12); border: 1px solid rgba(26,110,245,0.3);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 16px; font-weight: 800; color: var(--accent2);
+  }
+  .step h3 { font-size: 16px; font-weight: 700; }
+  .step p { font-size: 13.5px; color: var(--muted); line-height: 1.6; }
+
+  /* ─── FOOTER ─── */
+  footer {
+    background: var(--surface); border-top: 1px solid var(--border);
+    padding: 40px 48px; display: flex; align-items: center; justify-content: space-between;
+    flex-wrap: wrap; gap: 16px;
+  }
+  .footer-logo { font-size: 16px; font-weight: 800; color: var(--text); letter-spacing: -0.5px; }
+  .footer-logo span { color: var(--accent); }
+  .footer-copy { font-size: 12px; color: var(--muted); }
+  .footer-links { display: flex; gap: 20px; }
+  .footer-links a { font-size: 12px; color: var(--muted); text-decoration: none; }
+  .footer-links a:hover { color: var(--text); }
+
+  /* ─── MODAL ─── */
+  .modal-overlay {
+    display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.75);
+    z-index: 200; align-items: center; justify-content: center; padding: 24px;
+  }
+  .modal-overlay.open { display: flex; }
+  .modal {
+    background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+    width: 100%; max-width: 900px; max-height: 85vh; overflow: hidden;
+    display: flex; flex-direction: column;
+  }
+  .modal-header {
+    padding: 18px 24px; border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .modal-title { font-size: 16px; font-weight: 700; }
+  .modal-close { background: none; border: none; color: var(--muted); cursor: pointer; font-size: 20px; }
+  .modal-close:hover { color: var(--text); }
+  .modal-body { flex: 1; overflow: auto; }
+  .modal-body iframe { width: 100%; height: 600px; border: none; }
+
+  @media (max-width: 640px) {
+    nav { padding: 14px 20px; }
+    .nav-links a:not(.cta) { display: none; }
+    section { padding: 64px 20px; }
+    footer { padding: 32px 20px; flex-direction: column; align-items: flex-start; }
+    .hero-stats { gap: 28px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav>
+  <a href="#" class="nav-logo">
+    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+      <rect x="2" y="16" width="4" height="6" rx="1"/><rect x="9" y="10" width="4" height="12" rx="1"/><rect x="16" y="4" width="4" height="18" rx="1"/>
+    </svg>
+    Query<span>Ball</span>
+  </a>
+  <div class="nav-links">
+    <a href="#dashboards">Dashboards</a>
+    <a href="#insights">Insights</a>
+    <a href="#how">How It Works</a>
+    <a href="#insights" class="cta">Get Picks →</a>
+  </div>
+</nav>
+
+<!-- HERO -->
+<section class="hero" id="home">
+  <div class="hero-bg"></div>
+  <div class="hero-badge">⚡ NFL · CFB · Fantasy · Betting</div>
+  <h1>Your stats.<br>But with <em>context.</em></h1>
+  <p>Statistical outputs without context are bar trivia. Context leads to understanding. Understanding leads to actionable insight.</p>
+  <div class="hero-btns">
+    <a href="#insights" class="btn btn-primary">See Today's Insights →</a>
+    <a href="#dashboards" class="btn btn-ghost">View Dashboards</a>
+  </div>
+  <div class="hero-stats">
+    <div class="hero-stat"><div class="num" id="stat-dashboards">8</div><div class="lbl">Dashboards</div></div>
+    <div class="hero-stat"><div class="num" id="stat-insights">—</div><div class="lbl">Insights</div></div>
+    <div class="hero-stat"><div class="num" id="stat-updated">Today</div><div class="lbl">Last Updated</div></div>
+  </div>
+</section>
+
+<!-- DASHBOARDS -->
+<section id="dashboards">
+  <div class="section-inner">
+    <div class="section-label">Data</div>
+    <div class="section-title">Power BI Dashboards</div>
+    <p class="section-sub">Live interactive dashboards covering every angle — from team efficiency to player trends.</p>
+    <div class="dash-grid" id="dash-grid">
+      <!-- Populated by JS -->
+    </div>
+  </div>
+</section>
+
+<!-- INSIGHTS -->
+<section id="insights">
+  <div class="section-inner">
+    <div class="section-label">Analysis</div>
+    <div class="section-title">Actionable Insights</div>
+    <p class="section-sub">Data-driven picks and trends pulled from the dashboards. Filter by what matters to you.</p>
+    <div class="insight-filters">
+      <button class="filter-btn active" onclick="filterInsights('all', this)">All</button>
+      <button class="filter-btn" onclick="filterInsights('betting', this)">🎰 Betting</button>
+      <button class="filter-btn" onclick="filterInsights('fantasy', this)">🏆 Fantasy</button>
+      <button class="filter-btn" onclick="filterInsights('trend', this)">📈 Trends</button>
+      <button class="filter-btn" onclick="filterInsights('matchup', this)">⚔️ Matchups</button>
+    </div>
+    <div class="insight-grid" id="insight-grid">
+      <!-- Populated by JS -->
+    </div>
+  </div>
+</section>
+
+<!-- HOW IT WORKS -->
+<section id="how">
+  <div class="section-inner">
+    <div class="section-label">Process</div>
+    <div class="section-title">How QueryBall Works</div>
+    <p class="section-sub">We don't just show you numbers. We tell you what they mean.</p>
+    <div class="steps">
+      <div class="step">
+        <div class="step-num">1</div>
+        <h3>Raw Data In</h3>
+        <p>We pull from multiple stat databases — team efficiency, player usage, historical splits, betting lines, and more.</p>
+      </div>
+      <div class="step">
+        <div class="step-num">2</div>
+        <h3>Contextualize</h3>
+        <p>Numbers alone are noise. We layer in opponent strength, situational factors, and market inefficiencies.</p>
+      </div>
+      <div class="step">
+        <div class="step-num">3</div>
+        <h3>Find the Edge</h3>
+        <p>We surface stats where the market is wrong — undervalued players, mispriced spreads, and hidden trends.</p>
+      </div>
+      <div class="step">
+        <div class="step-num">4</div>
+        <h3>Actionable Output</h3>
+        <p>Every insight comes with a clear call to action: start, sit, bet, fade, or watch.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- FOOTER -->
+<footer>
+  <div class="footer-logo">Query<span>Ball</span></div>
+  <div class="footer-copy">© 2026 QueryBall. For entertainment purposes. Bet responsibly.</div>
+  <div class="footer-links">
+    <a href="#">Disclaimer</a>
+    <a href="#">Contact</a>
+  </div>
+</footer>
+
+<!-- DASHBOARD MODAL -->
+<div class="modal-overlay" id="modal" onclick="closeModal(event)">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title" id="modal-title">Dashboard</div>
+      <button class="modal-close" onclick="closeModal()">✕</button>
+    </div>
+    <div class="modal-body" id="modal-body"></div>
+  </div>
+</div>
+
+<script>
+  // ── DASHBOARD DATA ──────────────────────────────────────────────
+  // Add your Power BI embed URLs to the embedUrl field.
+  // Leave embedUrl as null to show a placeholder until connected.
+  const dashboards = [
+    {
+      id: 1,
+      title: "Team Efficiency Overview",
+      meta: "Offensive & Defensive DVOA, EPA/play, turnover rates",
+      tag: "Team Stats",
+      category: "NFL",
+      embedUrl: null,
+    },
+    {
+      id: 2,
+      title: "WR Target Share & Air Yards",
+      meta: "Target share %, air yards, aDOT, red zone looks",
+      tag: "Skill Positions",
+      category: "Fantasy",
+      embedUrl: null,
+    },
+    {
+      id: 3,
+      title: "Rushing Efficiency & O-Line",
+      meta: "Yards before contact, broken tackle rate, line grades",
+      tag: "Run Game",
+      category: "NFL",
+      embedUrl: null,
+    },
+    {
+      id: 4,
+      title: "QB Pressure & Pocket Stats",
+      meta: "Time to throw, pressure %, completion % vs coverage",
+      tag: "Quarterback",
+      category: "NFL",
+      embedUrl: null,
+    },
+    {
+      id: 5,
+      title: "Betting Lines & ATS Records",
+      meta: "ATS performance by team, home/away splits, totals",
+      tag: "Betting",
+      category: "Betting",
+      embedUrl: null,
+    },
+    {
+      id: 6,
+      title: "Red Zone Efficiency",
+      meta: "Red zone conversion rate, play calling tendencies, TD%",
+      tag: "Scoring",
+      category: "NFL",
+      embedUrl: null,
+    },
+    {
+      id: 7,
+      title: "Fantasy Points Volatility",
+      meta: "Floor/ceiling by position, boom-bust rates, consistency score",
+      tag: "Fantasy",
+      category: "Fantasy",
+      embedUrl: null,
+    },
+    {
+      id: 8,
+      title: "Historical Matchup Trends",
+      meta: "Head-to-head splits, divisional tendencies, primetime records",
+      tag: "Matchups",
+      category: "Trends",
+      embedUrl: null,
+    },
+  ];
+
+  // ── INSIGHT DATA ────────────────────────────────────────────────
+  // This will be populated with real insights once dashboards are analyzed.
+  // Example structure — replace with real data:
+  const insights = [
+    {
+      category: "betting",
+      confidence: "high",
+      title: "Placeholder: Connect Your Dashboards",
+      body: "Once your Power BI dashboards are embedded and analyzed, actionable betting insights will appear here — covering spreads, totals, and prop bets.",
+      statLabel: "Insight Accuracy",
+      statVal: "—",
+      source: "Awaiting data",
+      action: "Watch",
+      actionClass: "action-watch",
+    },
+    {
+      category: "fantasy",
+      confidence: "high",
+      title: "Placeholder: Fantasy Picks Coming",
+      body: "Start/sit recommendations, target share trends, and snap count analysis will populate here once your dashboards are live.",
+      statLabel: "Players Tracked",
+      statVal: "—",
+      source: "Awaiting data",
+      action: "Watch",
+      actionClass: "action-watch",
+    },
+    {
+      category: "trend",
+      confidence: "med",
+      title: "Placeholder: Trend Analysis",
+      body: "Multi-week trends, regression candidates, and breakout alerts sourced directly from your Power BI data will appear here.",
+      statLabel: "Weeks of Data",
+      statVal: "—",
+      source: "Awaiting data",
+      action: "Watch",
+      actionClass: "action-watch",
+    },
+  ];
+
+  // ── RENDER DASHBOARDS ────────────────────────────────────────────
+  function renderDashboards() {
+    const grid = document.getElementById('dash-grid');
+    grid.innerHTML = dashboards.map(d => `
+      <div class="dash-card" onclick="openDashboard(${d.id})">
+        <div class="dash-thumb">
+          ${d.embedUrl
+            ? `<iframe src="${d.embedUrl}" title="${d.title}" sandbox="allow-scripts allow-same-origin"></iframe>`
+            : `<div class="placeholder">
+                <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                  <rect x="2" y="16" width="4" height="6" rx="1"/><rect x="9" y="10" width="4" height="12" rx="1"/><rect x="16" y="4" width="4" height="18" rx="1"/>
+                </svg>
+                <span>Dashboard coming soon</span>
+              </div>`
+          }
+          <span class="dash-badge">${d.category}</span>
+        </div>
+        <div class="dash-info">
+          <div class="dash-title">${d.title}</div>
+          <div class="dash-meta">${d.meta}</div>
+          <div class="dash-footer">
+            <span class="dash-tag">${d.tag}</span>
+            <span class="dash-link">${d.embedUrl ? 'Open →' : 'Coming soon'}</span>
+          </div>
+        </div>
+      </div>
+    `).join('');
+  }
+
+  // ── RENDER INSIGHTS ──────────────────────────────────────────────
+  let activeFilter = 'all';
+  function renderInsights(filter = 'all') {
+    const grid = document.getElementById('insight-grid');
+    const filtered = filter === 'all' ? insights : insights.filter(i => i.category === filter);
+    grid.innerHTML = filtered.map(i => `
+      <div class="insight-card" data-cat="${i.category}">
+        <div class="insight-header">
+          <span class="insight-cat cat-${i.category}">${catLabel(i.category)}</span>
+          <span class="insight-confidence conf-${i.confidence}">
+            <span class="conf-dot"></span>${confLabel(i.confidence)}
+          </span>
+        </div>
+        <div class="insight-title">${i.title}</div>
+        <div class="insight-body">${i.body}</div>
+        <div class="insight-stat">
+          <span class="stat-label">${i.statLabel}</span>
+          <span class="stat-val">${i.statVal}</span>
+        </div>
+        <div class="insight-footer">
+          <span class="insight-source">Source: ${i.source}</span>
+          <button class="insight-action ${i.actionClass}">${i.action}</button>
+        </div>
+      </div>
+    `).join('');
+    document.getElementById('stat-insights').textContent = insights.length;
+  }
+
+  function catLabel(c) {
+    return { betting: '🎰 Betting', fantasy: '🏆 Fantasy', trend: '📈 Trend', matchup: '⚔️ Matchup' }[c] || c;
+  }
+  function confLabel(c) {
+    return { high: 'High Confidence', med: 'Medium', low: 'Low' }[c] || c;
+  }
+
+  function filterInsights(filter, btn) {
+    activeFilter = filter;
+    document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    renderInsights(filter);
+  }
+
+  // ── MODAL ────────────────────────────────────────────────────────
+  function openDashboard(id) {
+    const d = dashboards.find(x => x.id === id);
+    if (!d) return;
+    document.getElementById('modal-title').textContent = d.title;
+    const body = document.getElementById('modal-body');
+    if (d.embedUrl) {
+      body.innerHTML = `<iframe src="${d.embedUrl}" title="${d.title}" allowfullscreen></iframe>`;
+    } else {
+      body.innerHTML = `
+        <div style="padding:60px;text-align:center;color:var(--muted)">
+          <div style="font-size:48px;margin-bottom:16px">📊</div>
+          <div style="font-size:18px;font-weight:700;color:var(--text);margin-bottom:8px">${d.title}</div>
+          <div style="font-size:14px">${d.meta}</div>
+          <div style="margin-top:24px;font-size:13px">Add a Power BI embed URL to wire this up.</div>
+        </div>`;
+    }
+    document.getElementById('modal').classList.add('open');
+  }
+
+  function closeModal(e) {
+    if (!e || e.target === document.getElementById('modal')) {
+      document.getElementById('modal').classList.remove('open');
+      document.getElementById('modal-body').innerHTML = '';
+    }
+  }
+
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModal(); });
+
+  // ── INIT ─────────────────────────────────────────────────────────
+  renderDashboards();
+  renderInsights();
+</script>
+</body>
+</html>
